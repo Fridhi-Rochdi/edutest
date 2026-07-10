@@ -1,8 +1,5 @@
 # EduAI Platform — Plateforme Universitaire Intelligente
 
-> **Document d'architecture rédigé par un architecte logiciel**
-> Ce README est conçu comme un dossier d'architecture complet : choix technologiques, choix d'architecture, diagrammes UML (activité, classe, entité-association), explication du pipeline RAG, du service OCR, et du fonctionnement global de la solution.
-
 ---
 
 ## Table des matières
@@ -14,16 +11,16 @@
 5. [Diagramme de fonctionnement de la solution](#5-diagramme-de-fonctionnement-de-la-solution)
 6. [Pipeline CI/CD](#6-pipeline-cicd)
 7. [Diagrammes d'activité](#7-diagrammes-dactivité)
-8. [Diagramme de classes](#8-diagramme-de-classes)
-9. [Diagramme entité-association (MCD)](#9-diagramme-entité-association-mcd)
-10. [Choix du service OCR](#10-choix-du-service-ocr)
-11. [Choix du RAG (Retrieval Augmented Generation)](#11-choix-du-rag-retrieval-augmented-generation)
-12. [Structure du projet](#12-structure-du-projet)
-13. [Installation et déploiement](#13-installation-et-déploiement)
-14. [API Reference](#14-api-reference)
-15. [Sécurité](#15-sécurité)
-16. [Monitoring et Observabilité](#16-monitoring-et-observabilité)
-17. [Roadmap](#17-roadmap)
+8. [Diagrammes de séquence](#8-diagrammes-de-séquence)
+9. [Choix du service OCR](#9-choix-du-service-ocr)
+10. [Choix du RAG (Retrieval Augmented Generation)](#10-choix-du-rag-retrieval-augmented-generation)
+11. [Structure du projet](#11-structure-du-projet)
+12. [Installation et déploiement](#12-installation-et-déploiement)
+13. [API Reference](#13-api-reference)
+14. [Sécurité](#14-sécurité)
+15. [Monitoring et Observabilité](#15-monitoring-et-observabilité)
+16. [Roadmap](#16-roadmap)
+17. [Licence](#17-licence)
 
 ---
 
@@ -388,138 +385,11 @@ flowchart TD
     SAVE_DOC --> DONE([Fin: Document indexé])
 ```
 
-### 7.3 Activité — Authentification et routing par rôle
-
-```mermaid
-flowchart TD
-    START([Utilisateur accède]) --> LOGIN{A un token JWT?}
-    LOGIN -->|Non| PAGE_LOGIN[Page de connexion]
-    LOGIN -->|Oui| VERIFY[Vérifier token]
-
-    VERIFY -->|Invalide| PAGE_LOGIN
-    VERIFY -->|Valide| ROLE{Rôle utilisateur?}
-
-    ROLE -->|STUDENT| DASH_S[Dashboard Étudiant<br/>Chat, Tutor, SAT, Essay]
-    ROLE -->|PARENT| DASH_P[Dashboard Parent<br/>Suivi académique]
-    ROLE -->|UNIVERSITY_ADMIN| DASH_U[Dashboard Admin Univ<br/>Upload documents]
-    ROLE -->|ADMIN| DASH_A[Dashboard Admin<br/>Gestion système]
-
-    DASH_S --> FEATURES_S[Accès fonctionnalités étudiant]
-    DASH_P --> FEATURES_P[Accès suivi enfant]
-    DASH_U --> FEATURES_U[Accès gestion documents]
-    DASH_A --> FEATURES_A[Accès gestion complète]
-```
-
 ---
 
-## 8. Diagrammes de cas d'utilisation par rôle
+## 8. Diagrammes de séquence
 
-### 8.1 Cas d'utilisation — Étudiant
-
-```mermaid
-graph LR
-    STUDENT((Étudiant))
-
-    UC1[S'authentifier]
-    UC2[Chat RAG<br/>avec documents universitaires]
-    UC3[Demander au tuteur IA]
-    UC4[Évaluer dissertation]
-    UC5[Pratiquer questions SAT]
-    UC6[Rechercher universités]
-    UC7[Uploader relevé de notes]
-    UC8[Consulter historique<br/>de conversations]
-    UC9[Voir son profil académique]
-
-    STUDENT --> UC1
-    STUDENT --> UC2
-    STUDENT --> UC3
-    STUDENT --> UC4
-    STUDENT --> UC5
-    STUDENT --> UC6
-    STUDENT --> UC7
-    STUDENT --> UC8
-    STUDENT --> UC9
-
-    UC2 -.->|include| RAG[Recherche vectorielle<br/>+ Génération LLM]
-    UC7 -.->|extend| OCR[Extraction OCR<br/>+ Analyse IA]
-```
-
-### 8.2 Cas d'utilisation — Parent
-
-```mermaid
-graph LR
-    PARENT((Parent))
-
-    UC1[S'authentifier]
-    UC2[Consulter progression<br/>de son enfant]
-    UC3[Voir GPA et notes]
-    UC4[Voir historique<br/>transcripts]
-    UC5[Recevoir notifications<br/>académiques]
-
-    PARENT --> UC1
-    PARENT --> UC2
-    PARENT --> UC3
-    PARENT --> UC4
-    PARENT --> UC5
-
-    UC2 -.->|include| DATA[Lecture données<br/>étudiant associé]
-```
-
-### 8.3 Cas d'utilisation — Administrateur Université
-
-```mermaid
-graph LR
-    UNIADMIN((Admin Université))
-
-    UC1[S'authentifier]
-    UC2[Uploader document PDF]
-    UC3[Indexer document<br/>pour le RAG]
-    UC4[Gérer documents]
-    UC5[Consulter documents<br/>uploadés]
-    UC6[Supprimer document]
-
-    UNIADMIN --> UC1
-    UNIADMIN --> UC2
-    UNIADMIN --> UC4
-    UNIADMIN --> UC5
-    UNIADMIN --> UC6
-
-    UC2 -.->|include| STORE[Stockage MinIO]
-    UC2 -.->|include| EXTRACT[Extraction texte]
-    UC2 -.->|include| EMBED[Génération embeddings]
-    UC2 -.->|include| INDEX[Indexation pgvector]
-    UC3 -.->|include| EMBED
-```
-
-### 8.4 Cas d'utilisation — Administrateur Système
-
-```mermaid
-graph LR
-    ADMIN((Admin Système))
-
-    UC1[S'authentifier]
-    UC2[Gérer utilisateurs]
-    UC3[Gérer documents]
-    UC4[Uploader documents]
-    UC5[Superviser système]
-    UC6[Consulter logs<br/>et métriques]
-
-    ADMIN --> UC1
-    ADMIN --> UC2
-    ADMIN --> UC3
-    ADMIN --> UC4
-    ADMIN --> UC5
-    ADMIN --> UC6
-
-    UC5 -.->|include| PROM[Prometheus]
-    UC6 -.->|include| GRAF[Grafana]
-```
-
----
-
-## 9. Diagrammes de séquence
-
-### 9.1 Séquence — Authentification (Login)
+### 8.1 Séquence — Authentification (Login)
 
 ```mermaid
 sequenceDiagram
@@ -546,7 +416,7 @@ sequenceDiagram
     end
 ```
 
-### 9.2 Séquence — Chat RAG (Question étudiant)
+### 8.2 Séquence — Chat RAG (Question étudiant)
 
 ```mermaid
 sequenceDiagram
@@ -580,7 +450,7 @@ sequenceDiagram
     FE-->>S: Affiche réponse + sources citées
 ```
 
-### 9.3 Séquence — Upload et indexation de document
+### 8.3 Séquence — Upload et indexation de document
 
 ```mermaid
 sequenceDiagram
@@ -619,7 +489,7 @@ sequenceDiagram
     FE-->>A: Confirmation succès
 ```
 
-### 9.4 Séquence — Analyse de relevé de notes (Transcript)
+### 8.4 Séquence — Analyse de relevé de notes (Transcript)
 
 ```mermaid
 sequenceDiagram
@@ -658,7 +528,7 @@ sequenceDiagram
     FE-->>S: Affiche GPA + cours extraits
 ```
 
-### 9.5 Séquence — Évaluation de dissertation
+### 8.5 Séquence — Évaluation de dissertation
 
 ```mermaid
 sequenceDiagram
@@ -683,316 +553,9 @@ sequenceDiagram
 
 ---
 
-## 10. Diagrammes d'activité
+## 9. Choix du service OCR
 
-### 10.1 Activité — Processus RAG complet
-
-```mermaid
-flowchart TD
-    START([Début: Question étudiant]) --> AUTH[Vérifier JWT]
-    AUTH -->|Invalide| ERR1[401 Unauthorized]
-    AUTH -->|Valide| EMB[ Générer embedding de la question<br/>NVIDIA nv-embedqa-e5-v5]
-
-    EMB --> SEARCH[Recherche similarité cosinus<br/>dans pgvector]
-    SEARCH --> CHECK{Chunks trouvés?}
-    CHECK -->|Non| NOCTX[Générer sans contexte]
-    CHECK -->|Oui| CTX[Assembler contexte<br/>Top-3 chunks]
-
-    CTX --> GEN[Envoyer au LLM<br/>llama-3.1-8b-instruct<br/>avec system prompt + contexte]
-    NOCTX --> GEN
-    GEN --> RESP[Réponse LLM]
-
-    RESP --> SAVE_Q[Sauvegarder message USER]
-    SAVE_Q --> SAVE_A[Sauvegarder message ASSISTANT<br/>+ sources JSON]
-    SAVE_A --> RETURN[Retourner réponse + sources]
-    RETURN --> END([Fin])
-```
-
-### 10.2 Activité — Upload et indexation document
-
-```mermaid
-flowchart TD
-    START([Début: Upload PDF]) --> AUTH[Vérifier JWT + Rôle<br/>UNIVERSITY_ADMIN ou ADMIN]
-    AUTH -->|Refusé| ERR[403 Forbidden]
-    AUTH -->|Autorisé| VALID[Valider fichier<br/>PDF only, max 10MB]
-
-    VALID -->|Invalide| ERR2[400 Bad Request]
-    VALID -->|Valide| UPLOAD[Upload vers MinIO]
-
-    UPLOAD --> EXTRACT[Extraction texte<br/>pdf-parse]
-    EXTRACT --> CLEAN[Nettoyage texte<br/>suppression espaces]
-    CLEAN --> CHUNK[Découpage en chunks<br/>1000 chars, 200 overlap]
-
-    CHUNK --> LOOP{Chunks restants?}
-    LOOP -->|Oui| EMBED[Générer embedding<br/>NVIDIA NIM]
-    EMBED --> STORE[Insérer dans pgvector<br/>Embedding table]
-    STORE --> LOOP
-    LOOP -->|Non| SAVE_DOC[Sauvegarder Document<br/>en base]
-    SAVE_DOC --> DONE([Fin: Document indexé])
-```
-
-### 10.3 Activité — Authentification et routing par rôle
-
-```mermaid
-flowchart TD
-    START([Utilisateur accède]) --> LOGIN{A un token JWT?}
-    LOGIN -->|Non| PAGE_LOGIN[Page de connexion]
-    LOGIN -->|Oui| VERIFY[Vérifier token]
-
-    VERIFY -->|Invalide| PAGE_LOGIN
-    VERIFY -->|Valide| ROLE{Rôle utilisateur?}
-
-    ROLE -->|STUDENT| DASH_S[Dashboard Étudiant<br/>Chat, Tutor, SAT, Essay]
-    ROLE -->|PARENT| DASH_P[Dashboard Parent<br/>Suivi académique]
-    ROLE -->|UNIVERSITY_ADMIN| DASH_U[Dashboard Admin Univ<br/>Upload documents]
-    ROLE -->|ADMIN| DASH_A[Dashboard Admin<br/>Gestion système]
-
-    DASH_S --> FEATURES_S[Accès fonctionnalités étudiant]
-    DASH_P --> FEATURES_P[Accès suivi enfant]
-    DASH_U --> FEATURES_U[Accès gestion documents]
-    DASH_A --> FEATURES_A[Accès gestion complète]
-```
-
----
-
-## 11. Diagramme de classes
-
-```mermaid
-classDiagram
-    direction TB
-
-    class PrismaService {
-        +prisma: PrismaClient
-        +onModuleInit(): void
-    }
-
-    class JwtService {
-        +sign(payload): string
-        +verify(token): JwtPayload
-    }
-
-    class MinioService {
-        +onModuleInit(): void
-        +uploadFile(bucket, name, data): string
-        +getFileUrl(bucket, name): string
-    }
-
-    class AIProviderInterface {
-        <<interface>>
-        +generateText(prompt, systemPrompt?): string
-        +generateEmbeddings(text): number[]
-    }
-
-    class NvidiaNimProvider {
-        -apiKey: string
-        -baseUrl: string
-        -llmModel: string
-        -embedModel: string
-        +generateText(prompt, systemPrompt?): string
-        +generateEmbeddings(text): number[]
-    }
-
-    AIProviderInterface <|.. NvidiaNimProvider : implements
-
-    class AuthService {
-        +prisma: PrismaService
-        +jwtService: JwtService
-        +register(dto: RegisterDto): TokenResponse
-        +login(dto: LoginDto): TokenResponse
-        +refresh(token: string): TokenResponse
-        -generateTokens(userId, email, role): TokenResponse
-    }
-
-    AuthService --> PrismaService
-    AuthService --> JwtService
-
-    class AiService {
-        -aiProvider: AIProviderInterface
-        +generateResponse(prompt, context?): string
-    }
-
-    AiService --> AIProviderInterface
-
-    class EmbeddingService {
-        +prisma: PrismaService
-        -aiProvider: AIProviderInterface
-        +generateAndStore(documentId, chunks): void
-        +searchSimilarChunks(question, limit): Chunk[]
-    }
-
-    EmbeddingService --> PrismaService
-    EmbeddingService --> AIProviderInterface
-
-    class ChatService {
-        +prisma: PrismaService
-        +embeddingService: EmbeddingService
-        +aiService: AiService
-        +chat(userId, question, conversationId?): ChatResponse
-        +listConversations(userId): Conversation[]
-        +getConversation(userId, conversationId): Conversation
-    }
-
-    ChatService --> PrismaService
-    ChatService --> EmbeddingService
-    ChatService --> AiService
-
-    class DocumentService {
-        +prisma: PrismaService
-        +minioService: MinioService
-        +embeddingService: EmbeddingService
-        +processAndUploadDocument(file, userId): DocumentResponse
-        -cleanText(text): string
-        -chunkText(text, size, overlap): Chunk[]
-    }
-
-    DocumentService --> PrismaService
-    DocumentService --> MinioService
-    DocumentService --> EmbeddingService
-
-    class TranscriptService {
-        +prisma: PrismaService
-        +minioService: MinioService
-        +aiService: AiService
-        +analyzeTranscript(file, userId): Transcript
-    }
-
-    TranscriptService --> PrismaService
-    TranscriptService --> MinioService
-    TranscriptService --> AiService
-
-    class EssayService {
-        +aiService: AiService
-        +evaluateEssay(text): EssayFeedback
-    }
-
-    EssayService --> AiService
-
-    class SatService {
-        +aiService: AiService
-        +generateQuestion(topic): SatQuestion
-        +evaluateAnswer(question, answer): SatFeedback
-    }
-
-    SatService --> AiService
-
-    class TutorService {
-        +aiService: AiService
-        +askTutor(question): TutorAnswer
-    }
-
-    TutorService --> AiService
-
-    class SearchService {
-        +aiService: AiService
-        +embeddingService: EmbeddingService
-        +searchUniversities(query): SearchResult
-    }
-
-    SearchService --> AiService
-    SearchService --> EmbeddingService
-    MinioService ..> AIProviderInterface
-    PrismaService ..> AIProviderInterface
-    NvidiaNimProvider ..|> AIProviderInterface
-
-    AuthService --> JwtStrategy
-    JwtStrategy --> PrismaService
-    JwtAuthGuard --> JwtStrategy
-```
-
----
-
-## 12. Diagramme entité-association (MCD)
-
-```mermaid
-erDiagram
-    USER ||--o| STUDENT : "a (si STUDENT)"
-    USER ||--o{ DOCUMENT : "upload"
-    USER ||--o{ CONVERSATION : "possède"
-    STUDENT ||--o{ TRANSCRIPT : "a"
-    DOCUMENT ||--o{ EMBEDDING : "contient"
-    CONVERSATION ||--o{ MESSAGE : "contient"
-
-    USER {
-        string id PK "cuid()"
-        string email UK
-        string password "bcrypt hash"
-        enum role "STUDENT|PARENT|UNIVERSITY_ADMIN|ADMIN"
-        datetime createdAt
-        datetime updatedAt
-    }
-
-    STUDENT {
-        string id PK "cuid()"
-        string userId FK
-        string university "nullable"
-        string level "nullable"
-        float gpa "nullable"
-    }
-
-    DOCUMENT {
-        string id PK "cuid()"
-        string name
-        string path "MinIO path"
-        text content "nullable"
-        string uploadedById FK
-        datetime createdAt
-    }
-
-    EMBEDDING {
-        string id PK "cuid()"
-        string documentId FK
-        int chunkIndex
-        text chunkText
-        vector vector "pgvector"
-        int page "nullable"
-        int paragraph "nullable"
-    }
-
-    CONVERSATION {
-        string id PK "cuid()"
-        string userId FK
-        string title "nullable"
-        datetime createdAt
-    }
-
-    MESSAGE {
-        string id PK "cuid()"
-        string conversationId FK
-        enum role "USER|ASSISTANT"
-        text content
-        json sources "nullable"
-        datetime createdAt
-    }
-
-    TRANSCRIPT {
-        string id PK "cuid()"
-        string studentId FK
-        string filePath
-        float gpa "nullable"
-        json jsonResult "cours, notes extraites"
-        datetime createdAt
-    }
-```
-
-### 12.1 Règles de gestion
-
-| Règle | Description |
-|---|---|
-| RG-01 | Un `USER` avec le rôle `STUDENT` a obligatoirement un et un seul `STUDENT` |
-| RG-02 | Un `USER` avec `PARENT`, `UNIVERSITY_ADMIN` ou `ADMIN` n'a pas de `STUDENT` |
-| RG-03 | Un `DOCUMENT` est uploadé par un `USER` de rôle `UNIVERSITY_ADMIN` ou `ADMIN` |
-| RG-04 | Un `DOCUMENT` possède de 0 à N `EMBEDDING` (un par chunk) |
-| RG-05 | Une `CONVERSATION` appartient à un seul `USER` |
-| RG-06 | Une `CONVERSATION` contient de 1 à N `MESSAGE` |
-| RG-07 | Un `MESSAGE` avec rôle `ASSISTANT` peut avoir un `sources` JSON (citations RAG) |
-| RG-08 | Un `TRANSCRIPT` appartient à un seul `STUDENT` |
-| RG-09 | Le champ `vector` de `EMBEDDING` utilise le type `vector` de pgvector |
-
----
-
-## 13. Choix du service OCR
-
-### 13.1 Problématique
+### 9.1 Problématique
 
 Les relevés de notes et documents universitaires sont au format PDF. Pour les analyser avec l'IA, il faut d'abord extraire le texte. Deux approches étaient possibles :
 
@@ -1001,7 +564,7 @@ Les relevés de notes et documents universitaires sont au format PDF. Pour les a
 | **Bibliothèque Node.js (pdf-parse)** | Intégration native, pas de service supplémentaire | Performances limitées, moins précis sur PDF complexes |
 | **Microservice Python (PyMuPDF)** | Meilleure extraction, écosystème Python riche en OCR, scalable indépendamment | Service supplémentaire à maintenir |
 
-### 13.2 Solution retenue : Microservice Python FastAPI + PyMuPDF
+### 9.2 Solution retenue : Microservice Python FastAPI + PyMuPDF
 
 ```mermaid
 graph LR
@@ -1020,7 +583,7 @@ graph LR
     end
 ```
 
-### 13.3 Architecture du service OCR
+### 9.3 Architecture du service OCR
 
 ```
 services/ocr-service/
@@ -1034,7 +597,7 @@ services/ocr-service/
 - **Output** : `{ "text": "contenu extrait page par page" }`
 - **Port** : 8000
 
-### 13.4 Justification technique
+### 9.4 Justification technique
 
 1. **PyMuPDF (fitz)** : Bibliothèque C optimisée, 10x plus rapide que pdf-parse pour les gros PDF
 2. **FastAPI** : Framework async Python avec validation automatique, documentation Swagger native, performances proches de Node.js
@@ -1046,23 +609,23 @@ services/ocr-service/
 
 ---
 
-## 14. Choix du RAG (Retrieval Augmented Generation)
+## 10. Choix du RAG (Retrieval Augmented Generation)
 
-### 14.1 Problématique
+### 10.1 Problématique
 
 Les LLM (Large Language Models) ont trois limitations majeures :
 1. **Hallucinations** : Ils peuvent inventer des réponses
 2. **Pas de données privées** : Ils ne connaissent pas les documents internes de l'université
 3. **Pas de sources** : Ils ne citent pas leurs sources
 
-### 14.2 Solution RAG
+### 10.2 Solution RAG
 
 Le **RAG (Retrieval Augmented Generation)** résout ces problèmes en :
 1. **Retrouvant** les passages pertinents dans une base de connaissances
 2. **Augmentant** le prompt du LLM avec ce contexte
 3. **Générant** une réponse basée uniquement sur le contexte fourni
 
-### 14.3 Architecture RAG d'EduAI
+### 10.3 Architecture RAG d'EduAI
 
 ```mermaid
 graph TB
@@ -1090,7 +653,7 @@ graph TB
     R4 -.->|alimente| G2
 ```
 
-### 14.4 Choix techniques du RAG
+### 10.4 Choix techniques du RAG
 
 | Composant | Choix | Justification |
 |---|---|---|
@@ -1101,13 +664,13 @@ graph TB
 | **Top-K** | 3 chunks | Suffisant pour le contexte sans dépasser la fenêtre du modèle. Limite la latence |
 | **Similarité** | Cosine distance (`<=>`) | Standard pour les embeddings. Mesure l'angle entre vecteurs, insensible à la magnitude |
 
-### 14.5 Formule de similarité cosinus
+### 10.5 Formule de similarité cosinus
 
 $$\text{similarity}(A, B) = 1 - \text{cosine\_distance}(A, B) = \frac{A \cdot B}{\|A\| \times \|B\|}$$
 
 Plus la similarité est proche de 1, plus les vecteurs (et donc les textes) sont sémantiquement proches.
 
-### 14.6 Avantages du RAG dans EduAI
+### 10.6 Avantages du RAG dans EduAI
 
 | Avantage | Implémentation |
 |---|---|
@@ -1119,7 +682,7 @@ Plus la similarité est proche de 1, plus les vecteurs (et donc les textes) sont
 
 ---
 
-## 15. Structure du projet
+## 11. Structure du projet
 
 ```
 eduai-platform/
@@ -1196,15 +759,15 @@ eduai-platform/
 
 ---
 
-## 16. Installation et déploiement
+## 12. Installation et déploiement
 
-### 16.1 Prérequis
+### 12.1 Prérequis
 
 - Docker 24+
 - Docker Compose 2.20+
 - NVIDIA API Key (pour l'IA) — [Obtenir une clé](https://build.nvidia.com/)
 
-### 16.2 Variables d'environnement
+### 12.2 Variables d'environnement
 
 Créer un fichier `.env` à la racine :
 
@@ -1232,7 +795,7 @@ MINIO_SECRET_KEY=minioadmin
 MINIO_BUCKET=eduai-documents
 ```
 
-### 16.3 Démarrage avec Docker Compose
+### 12.3 Démarrage avec Docker Compose
 
 ```bash
 # Cloner le projet
@@ -1253,7 +816,7 @@ docker-compose exec backend npx prisma migrate dev --name init
 docker-compose ps
 ```
 
-### 16.4 Accès aux services
+### 12.4 Accès aux services
 
 | Service | URL | Port |
 |---|---|---|
@@ -1268,7 +831,7 @@ docker-compose ps
 | PostgreSQL | localhost:5432 | 5432 |
 | Redis | localhost:6379 | 6379 |
 
-### 16.5 Développement local (sans Docker)
+### 12.5 Développement local (sans Docker)
 
 ```bash
 # Backend
@@ -1291,9 +854,9 @@ uvicorn main:app --reload --port 8000
 
 ---
 
-## 17. API Reference
+## 13. API Reference
 
-### 17.1 Authentification
+### 13.1 Authentification
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
@@ -1301,7 +864,7 @@ uvicorn main:app --reload --port 8000
 | POST | `/auth/login` | Connexion | Public |
 | POST | `/auth/refresh` | Rafraîchir le token | Authentifié |
 
-### 17.2 Chat RAG
+### 13.2 Chat RAG
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
@@ -1309,44 +872,44 @@ uvicorn main:app --reload --port 8000
 | GET | `/chat/conversations` | Lister les conversations | Authentifié |
 | GET | `/chat/conversations/:id` | Voir une conversation | Authentifié |
 
-### 17.3 Documents
+### 13.3 Documents
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
 | POST | `/documents/upload` | Upload PDF + indexation RAG | UNIVERSITY_ADMIN, ADMIN |
 
-### 17.4 Transcripts
+### 13.4 Transcripts
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
 | POST | `/api/transcripts/upload` | Upload + analyse relevé de notes | STUDENT, ADMIN |
 
-### 17.5 Tuteur IA
+### 13.5 Tuteur IA
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
 | POST | `/api/tutor/ask` | Poser une question au tuteur | Authentifié |
 
-### 17.6 Évaluation de dissertations
+### 13.6 Évaluation de dissertations
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
 | POST | `/api/essay/evaluate` | Évaluer une dissertation | Authentifié |
 
-### 17.7 Questions SAT
+### 13.7 Questions SAT
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
 | POST | `/api/sat/generate` | Générer une question SAT | Authentifié |
 | POST | `/api/sat/evaluate` | Évaluer une réponse SAT | Authentifié |
 
-### 17.8 Recherche sémantique
+### 13.8 Recherche sémantique
 
 | Méthode | Endpoint | Description | Rôle |
 |---|---|---|---|
 | GET | `/api/search?q=query` | Recherche sémantique | Authentifié |
 
-### 17.9 OCR Service
+### 13.9 OCR Service
 
 | Méthode | Endpoint | Description |
 |---|---|---|
@@ -1354,22 +917,22 @@ uvicorn main:app --reload --port 8000
 
 ---
 
-## 18. Sécurité
+## 14. Sécurité
 
-### 18.1 Authentification
+### 14.1 Authentification
 
 - **JWT** (JSON Web Tokens) avec access token (15 min) + refresh token (7 jours)
 - **bcrypt** pour le hachage des mots de passe (cost factor 10)
 - **Passport.js** avec stratégie JWT
 
-### 18.2 Autorisation
+### 14.2 Autorisation
 
 - **Role-Based Access Control (RBAC)** avec 4 rôles : `STUDENT`, `PARENT`, `UNIVERSITY_ADMIN`, `ADMIN`
 - **JwtAuthGuard** : vérifie la validité du token sur toutes les routes protégées
 - **RolesGuard** : vérifie que l'utilisateur a le rôle requis pour l'action
 - **@Roles() decorator** : déclare les rôles autorisés sur chaque endpoint
 
-### 18.3 Validation
+### 14.3 Validation
 
 - **class-validator** : validation des DTOs côté serveur
 - **ValidationPipe** avec `whitelist: true` : strip les propriétés non déclarées
@@ -1377,7 +940,7 @@ uvicorn main:app --reload --port 8000
 
 ---
 
-## 19. Monitoring et Observabilité
+## 15. Monitoring et Observabilité
 
 ```mermaid
 graph LR
@@ -1392,7 +955,7 @@ graph LR
 
 ---
 
-## 20. Roadmap
+## 16. Roadmap
 
 - [ ] OCR sur PDF scannés (pytesseract + préprocessing d'image)
 - [ ] Streaming des réponses LLM (Server-Sent Events)
@@ -1405,13 +968,6 @@ graph LR
 
 ---
 
-## 21. Licence
+## 17. Licence
 
 Ce projet est un projet académique. Tous droits réservés.
-
----
-
-> **Document rédigé selon les standards d'architecture logicielle**
-> Ce README sert de référence unique pour comprendre l'ensemble de la solution EduAI :
-> choix technologiques, architecture, diagrammes UML, pipeline RAG/OCR, et déploiement.
-"# edutest" 
